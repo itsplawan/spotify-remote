@@ -19,6 +19,21 @@ A remote-control stack for Spotify for situations where Spotify itself is blocke
 - Toggle hotkey (`Ctrl+Alt+N`) and pin-on-top
 - Pair-from-phone login for networks that block Spotify's sign-in page
 
+**iOS Shortcuts & widget key**
+Drive it from the **iOS Shortcuts app** (or any HTTP client) without logging in, using a per-user **widget key** sent as the `x-key` header — create/rotate the key under *Advanced → Shortcut & widget key* in the dashboard.
+
+Endpoints (all accept the `x-key` header):
+- `GET /widget` — the currently playing track (`name`, `artist`, `album`, `artwork`; pass `?tz=` for extra stats)
+- `POST /add` — add the currently playing song to one or more playlists
+- `POST /undo` — undo the last add
+- `POST /like` — like/unlike the current song
+- `POST /move` — move the current song from one playlist to another (`x-from` header = source)
+
+Playlist input for `/add` and `/move` is deliberately forgiving — give it any of:
+- a **full link** (`https://open.spotify.com/playlist/<id>` or `spotify:playlist:<id>`),
+- just the **playlist id**,
+- or a **name** — it tries an exact match first, then falls back to the closest partial match, so "study beats" still finds your "Study Beats 2026".
+
 ## Architecture
 
 ```
