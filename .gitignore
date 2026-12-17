@@ -1,0 +1,33 @@
+# dependencies
+node_modules/
+
+# cloudflare / wrangler local state (may contain dev data)
+.wrangler/
+
+# builds & distributables
+PlaylistMini-Windows.zip
+PlaylistMini/bin/
+PlaylistMini/obj/
+PlaylistMini/publish/
+
+# desktop host: compiled artifacts and user data (keep only Program.cs + PlaylistMini.csproj)
+PlaylistMini/*.exe
+PlaylistMini/*.exe.bak
+PlaylistMini/*.dll
+PlaylistMini/*.pdb
+PlaylistMini/*.zip
+PlaylistMini/WebView2Loader.dll
+PlaylistMini/wv2/
+PlaylistMini/sdk/
+PlaylistMini/x64/
+PlaylistMini/runtimes/
+PlaylistMini/pos.txt
+
+# local backups
+*.bak
+backup/
+
+# env / secrets (never commit real ones)
+.env
+.env.*
+*.dev.vars

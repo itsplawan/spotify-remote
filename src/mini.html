@@ -1,0 +1,820 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0c0e11">
+<link rel="manifest" href="/manifest.webmanifest">
+<title>Playlist Mini</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0a0c10;--panel:#171c23;--panel2:#1e242c;
+  --line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.17);
+  --text:#f2f5f8;--mute:#8b94a4;
+  --accent:#1ed760;--accent2:#2dd4bf;--ink:#04170b;--bad:#ff6b7a;
+  --shadow:0 10px 24px -14px rgba(0,0,0,.9);
+}
+html[data-theme="light"]{
+  color-scheme:light;
+  --bg:#f4f6f8;--panel:#ffffff;--panel2:#eef1f5;
+  --line:#e2e7ed;--line2:#cfd6df;
+  --text:#0f1318;--mute:#66707e;
+  --accent:#0a9d5a;--accent2:#0f9d8a;--ink:#ffffff;--bad:#d64550;
+  --shadow:0 10px 24px -16px rgba(15,20,25,.35);
+}
+@media (prefers-color-scheme:light){
+  :root:not([data-theme]){
+    color-scheme:light;
+    --bg:#f4f6f8;--panel:#ffffff;--panel2:#eef1f5;
+    --line:#e2e7ed;--line2:#cfd6df;
+    --text:#0f1318;--mute:#66707e;
+    --accent:#0a9d5a;--accent2:#0f9d8a;--ink:#ffffff;--bad:#d64550;
+    --shadow:0 10px 24px -16px rgba(15,20,25,.35);
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--bg);color:var(--text);
+  font:12px/1.32 ui-sans-serif,system-ui,-apple-system,"Segoe UI Variable Text","Segoe UI",Roboto,sans-serif;
+  padding:0;user-select:none;overflow:hidden;-webkit-app-region:drag;app-region:drag;
+  -webkit-font-smoothing:antialiased;
+}
+#app,#login{padding:2px 6px 4px;position:relative}
+button,select,input,a{-webkit-app-region:no-drag;app-region:no-drag}
+[hidden]{display:none!important}
+button,select,input{font:inherit;color:inherit}
+button{
+  cursor:pointer;border-radius:9px;border:1px solid var(--line);
+  background:var(--panel);padding:0;display:inline-flex;align-items:center;justify-content:center;
+  transition:background .14s,border-color .14s,color .14s,transform .14s;
+}
+button.ico{flex:none;width:20px;height:20px;border-radius:6px}
+button.ico svg{width:12px;height:12px;fill:currentColor}
+button.primary{
+  background:linear-gradient(140deg,var(--accent),var(--accent2));color:var(--ink);
+  border-color:transparent;box-shadow:0 8px 18px -10px rgba(30,215,96,.8);
+}
+button:hover:not(:disabled){filter:brightness(1.14);border-color:var(--line2)}
+button:active:not(:disabled){transform:scale(.96)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#like.on{color:#ff5a7a;border-color:rgba(255,90,122,.45);background:rgba(255,90,122,.12)}
+#loop{position:relative}
+#loop.on{color:var(--accent);border-color:rgba(30,215,96,.45);background:rgba(30,215,96,.12)}
+#dev.on{color:var(--accent);border-color:rgba(30,215,96,.45);background:rgba(30,215,96,.12)}
+.acts{display:flex;gap:2px;flex:none;align-items:center}
+
+/* ---------- device picker ---------- */
+#pick{position:absolute;inset:0;z-index:6;background:var(--bg);padding:4px 6px 5px;display:flex;flex-direction:column;gap:3px}
+.pick-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;height:22px;font-size:10px;color:var(--mute);font-weight:600}
+.pick-hd button{width:22px;height:22px}
+.pick-list{display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;min-height:22px;scrollbar-width:none}
+.pick-list::-webkit-scrollbar{display:none}
+.pick-list button{flex:none;height:22px;max-width:120px;padding:0 7px;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick-list button.on{color:var(--accent);border-color:rgba(30,215,96,.45);background:rgba(30,215,96,.12)}
+.pick-list .none{font-size:10.5px;color:var(--mute);padding:4px 2px}
+/* The widget is an inline-size container: at every width it decides how much
+   to show/shrink. Narrow widths first squeeze sizes, then very small widths
+   fold add/undo into one control and drop the seek times + pop-out. */
+#app{container-type:inline-size}
+/* Squeezed a bit: smaller text and controls so everything stays on screen.
+   Selectors are prefixed with #app so they win over the base rules below. */
+@container (max-width:380px){
+  #app #title{font-size:11px}
+  #app #artist,#app #msg{font-size:8.5px}
+  #app .eq{display:none}
+  #app .top{gap:5px}
+  #app select{min-width:38px;width:clamp(52px,26%,200px);height:20px;font-size:10px}
+  #app .stamp{font-size:8.5px}
+  #app #popBtn{font-size:8.5px}
+}
+/* Very small: keep Add and Undo side by side but shrink them to fit. */
+@container (max-width:340px){
+  #app .acts #add,#app .acts #undo{width:16px;height:16px;border-radius:5px}
+  #app .acts .ico svg{width:11px;height:11px}
+  #app #popBtn{display:none}
+  #app #title{font-size:10.5px}
+  #app #artist,#app #msg{font-size:8px}
+  #app #artist{color:#a6afbe}
+  #app .stamp{color:#98a1b1}
+}
+.loop-mode{position:absolute;right:1px;bottom:0;font-size:7px;font-weight:800;line-height:1;color:var(--accent);text-shadow:0 1px 2px var(--bg)}
+select,input[type=password]{
+  background:var(--panel);border:1px solid var(--line);border-radius:9px;
+  transition:border-color .14s;
+}
+select:hover{border-color:var(--line2)}
+select{
+  -webkit-appearance:none;appearance:none;
+  padding:0 8px;flex:0 1 auto;width:clamp(72px,30%,220px);min-width:44px;height:22px;
+  font-weight:600;font-size:10.5px;color:var(--text);
+}
+input[type=password]{width:100%;padding:4px 7px}
+
+/* ---------- now playing ---------- */
+.top{display:flex;gap:6px;align-items:center;width:100%}
+/* Reserve room for the window controls only when installed as an app window with
+   the title bar overlaid (WCO). Chrome reports a non-zero titlebar-area-height in
+   ordinary pages and WebView2 too, which would otherwise inflate the whole widget. */
+@media (display-mode: window-controls-overlay){
+  .top{margin-left:env(titlebar-area-x,0px);width:calc(100% - 12px);min-height:env(titlebar-area-height,0px)}
+}
+.meta{min-width:0;flex:1}
+.line{display:flex;align-items:center;min-width:0;gap:1px}
+#title{
+  font-weight:750;font-size:12px;letter-spacing:-.015em;min-width:0;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+#artist,#msg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px}
+#artist{color:var(--mute)}
+#msg{color:var(--accent)}
+#msg.bad{color:var(--bad)}
+#msg:empty{display:none}
+#msg:not(:empty)~#artist{display:none}
+
+.eq{display:none;align-items:flex-end;gap:2px;height:8px;margin-left:5px;flex:none}
+body.playing .eq{display:inline-flex}
+.eq i{width:2px;height:4px;border-radius:2px;background:var(--accent);animation:eq .9s ease-in-out infinite}
+.eq i:nth-child(2){height:7px;animation-delay:.15s}
+.eq i:nth-child(3){height:5px;animation-delay:.3s}
+@keyframes eq{0%,100%{height:3px}50%{height:8px}}
+
+.row{display:flex;gap:2px;margin-top:1px;align-items:center}
+.seek{
+  flex:1;min-width:0;display:flex;align-items:center;margin-left:3px;
+}
+.stamp{
+  flex:none;color:var(--mute);font-size:9px;font-variant-numeric:tabular-nums;
+  white-space:nowrap;line-height:1;padding-left:2px;
+}
+#scrub{-webkit-appearance:none;appearance:none;flex:1;min-width:0;margin:0;height:11px;background:transparent;cursor:pointer;--p:0%}
+#scrub::-webkit-slider-runnable-track{
+  height:3px;border-radius:3px;
+  background:linear-gradient(to right,var(--accent) var(--p),color-mix(in srgb,var(--mute) 28%,transparent) var(--p));
+  transition:height .12s;
+}
+#scrub:hover::-webkit-slider-runnable-track{height:5px}
+#scrub::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:0;height:0;border:none;border-radius:50%;
+  background:var(--text);transition:width .12s,height .12s,margin .12s;
+}
+#scrub:hover::-webkit-slider-thumb,#scrub:active::-webkit-slider-thumb{width:9px;height:9px;margin-top:-2px}
+#scrub:disabled{opacity:.4;cursor:default}
+#popBtn{flex:none;height:17px;padding:0 3px;font-size:9px;color:var(--mute);font-weight:600}
+#popBtn:hover{color:var(--text)}
+body.popped::after{
+  content:"Playing in the pop-out window. Close it to bring the player back here.";
+  display:block;padding:10px;color:var(--mute);
+}
+
+/* ---------- window chrome (native) ---------- */
+#xBtn{
+  display:none;position:absolute;top:4px;right:5px;width:17px;height:17px;padding:0;
+  border:none;background:transparent;color:var(--mute);font-size:11px;line-height:1;
+  border-radius:6px;align-items:center;justify-content:center;
+}
+#xBtn:hover{background:rgba(255,107,122,.16);color:var(--bad)}
+#pinBtn{
+  display:none;position:absolute;top:4px;right:26px;width:17px;height:17px;padding:0;
+  border:none;background:transparent;color:var(--mute);border-radius:6px;
+  align-items:center;justify-content:center;
+}
+#pinBtn svg{width:11px;height:11px;fill:currentColor}
+#pinBtn:hover{background:var(--panel2);color:var(--text)}
+#pinBtn.on{color:var(--accent)}
+html.native #xBtn,html.native #pinBtn{display:inline-flex}
+html.native #app{position:relative}
+html.native .top{width:calc(100% - 46px)}
+
+/* ---------- connect ---------- */
+#login p{margin:0 0 7px;color:var(--mute)}
+#login .note{font-size:10px;line-height:1.4}
+#login a#connect,#login button#pairBtn{
+  display:flex;align-items:center;justify-content:center;width:100%;height:29px;
+  border-radius:8px;background:linear-gradient(140deg,var(--accent),var(--accent2));
+  color:var(--ink);text-decoration:none;font-weight:700;font-size:11.5px;
+  border:0;box-shadow:0 10px 22px -12px rgba(30,215,96,.85);
+}
+#pairCode{
+  text-align:center;font-size:20px;font-weight:800;letter-spacing:6px;
+  margin:8px 0;padding:6px;border:1px dashed var(--line2);border-radius:8px;
+  color:var(--text);background:var(--panel);
+}
+#pairBox p{margin:0 0 4px}
+#pairCancel{width:100%;height:25px;font-size:10.5px;color:var(--mute)}
+#lerr{min-height:14px;font-size:10.5px;color:var(--bad);margin-top:5px}
+</style>
+</head>
+<body>
+<div id="login" hidden>
+  <p>Playlist Mini</p>
+  <a id="connect" class="primary" href="/login?next=/mini">Connect Spotify</a>
+  <button id="pairBtn" class="primary" hidden>Connect Spotify</button>
+  <div id="pairBox" hidden>
+    <p>On your phone, open <b>spotify.plawan.com.np/pair</b> and enter:</p>
+    <div id="pairCode"></div>
+    <p id="pairStatus" class="note"></p>
+    <button id="pairCancel">Start over</button>
+  </div>
+  <div id="lerr"></div>
+  <p class="note">Spotify blocked here? Connect from your phone; the app works afterwards.</p>
+</div>
+
+<div id="app" hidden>
+  <div id="pick" hidden>
+    <div class="pick-hd"><span id="pickTitle">Play on</span><button class="ico" id="pickX" title="Cancel" aria-label="Cancel"><svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button></div>
+    <div class="pick-list" id="pickList"></div>
+  </div>
+  <button id="xBtn" title="Close">&#10005;</button>
+  <button id="pinBtn" title="Pin on top"><svg viewBox="0 0 24 24"><path d="M16 9V4h1c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z"/></svg></button>
+  <div class="top">
+    <div class="meta">
+      <div class="line"><div id="title">Loading</div><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span></div>
+      <div id="msg" role="status"></div><div id="artist"></div>
+    </div>
+    <select id="pl" aria-label="Playlist"></select>
+    <div class="acts">
+      <button class="ico primary" id="add" title="Add to playlist"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button>
+      <button class="ico" id="undo" title="Undo last add"><svg viewBox="0 0 24 24"><path d="M12.5 8c-2.65 0-5.05 1-6.9 2.6L2 7v9h9l-3.62-3.62A7.96 7.96 0 0 1 12.5 10c3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.07 10.6 17.18 8 12.5 8z"/></svg></button>
+    </div>
+  </div>
+  <div class="row">
+    <button class="ico" id="prev" title="Previous"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zM9.5 12 18 6v12z"/></svg></button>
+    <button class="ico" id="play" title="Play / pause"><svg viewBox="0 0 24 24"><path id="playPath" d="M8 5v14l11-7z"/></svg></button>
+    <button class="ico" id="next" title="Next"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18V6l8.5 6z"/></svg></button>
+    <button class="ico" id="like" title="Add to Liked Songs"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></button>
+    <button class="ico" id="loop" title="Repeat: off" aria-label="Repeat"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg><span class="loop-mode" id="loopMode"></span></button>
+    <button class="ico" id="dev" title="Playback device" aria-label="Playback device"><svg viewBox="0 0 24 24"><path d="M1 18v3h3c0-1.66-1.34-3-3-3zm0-4v2c2.76 0 5 2.24 5 5h2c0-3.87-3.13-7-7-7zm0-4v2c4.97 0 9 4.03 9 9h2c0-6.08-4.93-11-11-11zm20-7H3c-1.1 0-2 .9-2 2v3h2V5h18v14h-7v2h7c1.1 0 2-.9 2-2V3c0-1.1-.9-2-2-2z"/></svg></button>
+    <div class="seek">
+      <input type="range" id="scrub" min="0" max="1" value="0" step="1" aria-label="Seek" disabled>
+    </div>
+    <span id="stamp" class="stamp">0:00</span>
+    <button id="popBtn" title="Pop out into a small always-on-top window" hidden>Pop</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  try {
+    var th = localStorage.getItem("theme") || "system";
+    if (th === "dark" || th === "light") document.documentElement.setAttribute("data-theme", th);
+  } catch (e) {}
+  var $ = function (s) { return document.querySelector(s) || (pip && pip.document.querySelector(s)); };
+  var now = null, at = 0, drag = false, msgT, pip = null, pipT = [], loopState = "off";
+  var likedUri = "", likedVal = false, likedBusy = "";
+  var PLAY = "M8 5v14l11-7z", PAUSE = "M6 5h4v14H6zM14 5h4v14h-4z";
+  var ls = {
+    get: function (k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } },
+    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+  var fmt = function (ms) { var s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+
+  function msg(t, bad) {
+    var m = $("#msg");
+    m.textContent = t; m.className = bad ? "bad" : "";
+    clearTimeout(msgT);
+    msgT = setTimeout(function () { m.textContent = ""; }, 3500);
+  }
+
+  async function api(path, body) {
+    var o = { credentials: "same-origin", headers: {} };
+    if (body !== undefined) {
+      o.method = "POST";
+      o.headers["content-type"] = "application/json";
+      o.body = JSON.stringify(body);
+    }
+    var r = await fetch(path, o);
+    var d = {};
+    try { d = await r.json(); } catch (e) {}
+    return { ok: r.ok, status: r.status, data: d };
+  }
+
+  function showLogin(reconnect) {
+    if (reconnect) $("#lerr").textContent = "Spotify connection expired. Connect again.";
+    if ($("#login").hidden) { $("#app").hidden = true; $("#login").hidden = false; }
+    applyAuthMode();
+  }
+  function showApp() {
+    if ($("#app").hidden) { $("#login").hidden = true; $("#app").hidden = false; }
+  }
+
+  /* Connect: plain browser redirects to Spotify; the native app pairs with your phone
+     (the shell blocks in-app navigation, and work networks usually block Spotify anyway). */
+  var nativeHost = !!(window.chrome && window.chrome.webview);
+  var pcName = "";
+  var pairTimer = null;
+  function savedPair() { try { return JSON.parse(ls.get("mini_pair") || "null"); } catch (e) { return null; } }
+  function showPair(code) { $("#connect").hidden = true; $("#pairBtn").hidden = true; $("#pairBox").hidden = false; $("#pairCode").textContent = code; }
+  function stopPair() { if (pairTimer) { clearInterval(pairTimer); pairTimer = null; } }
+  function applyAuthMode() {
+    if (!nativeHost) return;
+    $("#connect").hidden = true;
+    var p = savedPair();
+    if (p && p.code) { showPair(p.code); pollPair(); }
+    else { $("#pairBtn").hidden = false; $("#pairBox").hidden = true; }
+  }
+  async function startPair() {
+    $("#lerr").textContent = "";
+    try {
+      var r = await api("/api/pair", {});
+      if (!r.ok || !r.data.code) { $("#lerr").textContent = r.data.error || "Could not start. Try again."; return; }
+      ls.set("mini_pair", JSON.stringify(r.data));
+      showPair(r.data.code);
+      try { window.open(r.data.url, "_blank"); } catch (e) {}
+      pollPair();
+    } catch (e) { $("#lerr").textContent = "Network error."; }
+  }
+  function pollPair() {
+    stopPair();
+    var p = savedPair();
+    if (!p) return;
+    $("#pairStatus").textContent = "Waiting for your phone... (can take up to a minute)";
+    pairTimer = setInterval(async function () {
+      var r;
+      try { r = await api("/api/pair/claim", { code: p.code, verifier: p.verifier }); } catch (e) { return; }
+      var d = r.data || {};
+      if (d.status === "done" || (r.ok && d.ok)) {
+        stopPair(); ls.set("mini_pair", ""); $("#lerr").textContent = ""; $("#pairBox").hidden = true;
+        load(); loadPl();
+      } else if (d.status === "invalid") {
+        stopPair(); ls.set("mini_pair", ""); $("#pairStatus").textContent = "Code expired. Tap Connect Spotify again."; $("#pairBtn").hidden = false;
+      }
+    }, 2500);
+  }
+  $("#pairBtn").onclick = startPair;
+  $("#pairCancel").onclick = function () {
+    stopPair(); ls.set("mini_pair", "");
+    $("#pairBox").hidden = true; $("#pairBtn").hidden = false; $("#lerr").textContent = "";
+  };
+
+  /* now playing */
+  async function load() {
+    var r = await api("/api/state");
+    if (r.status === 401) return showLogin(r.data && r.data.error === "reconnect");
+    showApp();
+    now = r.ok ? r.data : null;
+    at = Date.now();
+    render();
+  }
+  function render() {
+    var t = now && now.track;
+    document.body.classList.toggle("playing", !!(t && now.isPlaying));
+    $("#title").textContent = t ? t.name : "Nothing playing";
+    $("#artist").textContent = t ? t.artist + (now.isPlaying ? (now.muted ? " \u00b7 muted" : "") : " (paused)") : ((now && now.note) || "");
+    $("#playPath").setAttribute("d", now && now.isPlaying ? PAUSE : PLAY);
+    $("#play").title = !t ? "Play" : now.stale ? "Resume on " + (now.device || "the last device") : now.isPlaying ? "Pause" : "Play / pause";
+    updateMediaSession(t);
+    sendNow();
+    renderLike();
+    renderLoop();
+    renderDev();
+    var sc = $("#scrub");
+    sc.disabled = !t;
+    sc.max = t ? t.duration : 1;
+    if (!t) { sc.value = 0; pct(); $("#stamp").textContent = "0:00"; }
+    tick();
+  }
+  function renderLoop() {
+    var rp = (now && now.repeat) || loopState;
+    var b = $("#loop");
+    if (!b) return;
+    b.classList.toggle("on", rp !== "off");
+    b.title = rp === "track" ? "Repeat: one song" : rp === "context" ? "Repeat: all" : "Repeat: off";
+    $("#loopMode").textContent = rp === "track" ? "1" : rp === "context" ? "\u221e" : "";
+  }
+  function renderLike() {
+    var b = $("#like");
+    if (!b) return;
+    var uri = now && now.track ? now.track.uri : "";
+    if (!uri) { b.classList.remove("on"); b.title = "Add to Liked Songs"; return; }
+    if (uri === likedUri) { applyLike(likedVal); return; }
+    b.classList.remove("on");
+    if (likedBusy === uri) return;
+    likedBusy = uri;
+    api("/api/liked?uri=" + encodeURIComponent(uri)).then(function (r) {
+      if (likedBusy === uri) likedBusy = "";
+      if (r && r.ok && now && now.track && now.track.uri === uri) {
+        likedUri = uri;
+        likedVal = !!r.data.liked;
+        applyLike(likedVal);
+      }
+    }).catch(function () { if (likedBusy === uri) likedBusy = ""; });
+  }
+  function applyLike(on) {
+    var b = $("#like");
+    if (!b) return;
+    b.classList.toggle("on", !!on);
+    b.title = on ? "Remove from Liked Songs" : "Add to Liked Songs";
+  }
+  function renderDev() {
+    var b = $("#dev");
+    if (!b) return;
+    var muted = !!(now && now.muted);
+    var lost = !now || !now.device || !!now.stale;
+    b.classList.toggle("on", lost || muted);
+    var where = now && now.device
+      ? muted || now.stale
+        ? (muted ? "Playing muted on " : "Paused on ") + now.device
+        : "Playing on " + now.device
+      : "Choose where to play";
+    b.title = where + (now && now.device ? " \u2014 click to switch or unmute" : "");
+    if (!$("#pick").hidden) renderPicker();
+  }
+
+  /* ---------- device picker: pick where playback should happen ---------- */
+  var pickMode = "transfer", pickDevices = [];
+  function pickOpen() { return !$("#pick").hidden; }
+  function closePicker() { $("#pick").hidden = true; }
+  function renderPicker() {
+    var cur = (now && now.deviceId) || "";
+    var list = $("#pickList");
+    list.textContent = "";
+    function chip(text, attr, val, title) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute(attr, val);
+      b.textContent = text;
+      if (title) b.title = title;
+      list.appendChild(b);
+      return b;
+    }
+    if (pickMode === "pc") {
+      // Nothing is reachable. Be honest: the phone is asleep and only the phone itself
+      // can wake it; starting Spotify here only helps on a network that allows it.
+      chip("\uD83C\uDFA7 Wake iPhone", "data-hint", "1", "Press play on your headphones once, then this widget controls it again");
+      chip("Start Spotify on this PC", "data-pc", "1", "Only works on a network where this PC can reach Spotify");
+      return;
+    }
+    if (now && now.muted) {
+      chip("\uD83D\uDD0A Unmute", "data-vol", "80", "Turn this device's volume back up");
+    }
+    if (!pickDevices.length) {
+      var s = document.createElement("span");
+      s.className = "none";
+      s.textContent = "No Spotify device found - open Spotify on your phone once.";
+      list.appendChild(s);
+      return;
+    }
+    pickDevices.forEach(function (d) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("data-id", d.id);
+      b.textContent = d.name;
+      b.title = (d.type ? d.type + " \u00b7 " : "") + (d.active ? "playing now" : "idle");
+      if (cur ? d.id === cur : d.active) b.className = "on";
+      list.appendChild(b);
+    });
+  }
+  function openPicker(mode, devices) {
+    pickMode = mode || "transfer";
+    $("#pickTitle").textContent =
+      pickMode === "pc" ? "iPhone asleep" : pickMode === "play" ? "Play on" : "Move playback to";
+    $("#pick").hidden = false;
+    if (pickMode === "pc") { pickDevices = []; renderPicker(); return; }
+    if (devices) { pickDevices = devices; renderPicker(); return; }
+    pickDevices = [];
+    renderPicker();
+    api("/api/devices?pc=" + encodeURIComponent(pcName)).then(function (r) {
+      if (r && r.ok) { pickDevices = r.data.devices || []; renderPicker(); }
+    }).catch(function () {});
+  }
+  $("#dev").onclick = function () { if (pickOpen()) closePicker(); else openPicker("transfer"); };
+  $("#pickX").onclick = closePicker;
+  $("#pickList").onclick = function (e) {
+    var hint = e.target.closest("button[data-hint]");
+    if (hint) { closePicker(); msg("Press play on your headphones once \u2014 the widget controls it again after that"); return; }
+    var pcb = e.target.closest("button[data-pc]");
+    if (pcb) { closePicker(); startPc(); return; }
+    var v = e.target.closest("button[data-vol]");
+    if (v) { closePicker(); player("volume", { percent: Number(v.getAttribute("data-vol")) }); return; }
+    var b = e.target.closest("button[data-id]");
+    if (!b) return;
+    var id = b.getAttribute("data-id");
+    closePicker();
+    if (pickMode === "play") player("play", { device: id });
+    else player("transfer", { device: id, play: true });
+  };
+    function pct() {
+    var s = $("#scrub"), m = Number(s.max) || 1;
+    s.style.setProperty("--p", (Math.min(100, Math.max(0, Number(s.value) / m * 100))) + "%");
+  }
+  function tick() {
+    var t = now && now.track;
+    if (!t || drag) return;
+    var p = Math.min(t.duration, t.progress + (now.isPlaying ? Date.now() - at : 0));
+    $("#scrub").value = p;
+    pct();
+    $("#stamp").textContent = fmt(p);
+  }
+
+  /* scrubber */
+  $("#scrub").addEventListener("input", function () { drag = true; pct(); $("#stamp").textContent = fmt(Number(this.value)); });
+  $("#scrub").addEventListener("change", async function () {
+    var ms = Number(this.value);
+    if (now && now.track) { now.track.progress = ms; at = Date.now(); }
+    drag = false;
+    try {
+      var r = await api("/api/player", { action: "seek", ms: ms });
+      if (!r.data.ok) msg(r.data.message || "Seek failed", true);
+    } catch (e) { msg("Network error", true); }
+  });
+
+  /* ---------- OS media keys & now-playing metadata ---------- */
+  // Lets the keyboard/media keys control the widget and shows the song in the
+  // OS "now playing" overlay (mediaSession).
+  function updateMediaSession(t) {
+    var ms = navigator.mediaSession;
+    if (!ms) return;
+    try {
+      if (!t) { ms.metadata = null; ms.playbackState = "none"; return; }
+      var img = typeof t.img === "string" && t.img.indexOf("https://") === 0 ? t.img.replace(/['"()\\\s]/g, "") : "";
+      ms.metadata = new MediaMetadata({
+        title: t.name || "",
+        artist: t.artist || "",
+        album: t.album || "",
+        artwork: img ? [{ src: img, sizes: "300x300", type: "image/jpeg" }] : []
+      });
+      ms.playbackState = now && now.isPlaying ? "playing" : "paused";
+    } catch (e) {}
+  }
+  function setupMediaSession() {
+    var ms = navigator.mediaSession;
+    if (!ms) return;
+    try {
+      ms.setActionHandler("play", function () { player("play"); });
+      ms.setActionHandler("pause", function () { player("pause"); });
+      ms.setActionHandler("previoustrack", function () { player("previous"); });
+      ms.setActionHandler("nexttrack", function () { player("next"); });
+      ms.setActionHandler("seekto", function (d) {
+        if (d && d.seekTime != null) player("seek", { ms: Math.round(d.seekTime * 1000) });
+      });
+    } catch (e) {}
+  }
+
+  /* ---------- silent audio: keeps a media session alive ---------- */
+  // Spotify plays elsewhere, so the page never produces sound. Browsers only route
+  // OS media keys / the now-playing overlay to a page that has an *active* media
+  // session, so we loop an inaudible buffer in a Web Audio context. The OS sees the
+  // widget as a (silent) audio source; hardware media keys then reach the widget.
+  var audioCtx = null;
+  function ensureAudioSession() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) {
+        audioCtx = new AC();
+        var buf = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate); // one second of silence
+        var src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        src.connect(audioCtx.destination);
+        src.start();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume().catch(function () {});
+    } catch (e) {}
+  }
+  // Autoplay policy: the silent session can start after the first interaction; we also
+  // try at boot in case the policy allows it.
+  document.addEventListener("pointerdown", function once() {
+    document.removeEventListener("pointerdown", once);
+    ensureAudioSession();
+  });
+
+  /* transport: previous, play/pause, next */
+  async function player(action, extra) {
+    var d = {};
+    try {
+      var r = await api("/api/player", Object.assign({ action: action, pc: pcName }, extra || {}));
+      d = r.data || {};
+    } catch (e) { msg("Network error", true); return; }
+    if (d.ok) {
+      if (action === "volume") msg("Volume " + ((extra && extra.percent != null) ? extra.percent + "%" : "set"));
+      else if (d.muted) msg("Playing muted on " + (d.device || "this PC") + " \u2014 tap the cast icon to unmute");
+      else if (d.woke) msg(d.device ? "Playing on " + d.device : "Resumed");
+      closePicker();
+      setTimeout(function () { load().catch(function () {}); }, d.woke || d.muted ? 1400 : 400);
+      return;
+    }
+    if (d.needsDevice) { openPicker("play", d.devices); return; }
+    if (d.needsPc) { openPicker("pc"); return; }
+    msg(d.message || "Failed", true);
+    setTimeout(function () { load().catch(function () {}); }, 400);
+  }
+
+  /* No device is reachable at all. Ask the host to open Spotify on this PC, wait for it to
+     show up in Spotify Connect, then play there muted so an unattended PC stays silent. */
+  var pcWait = null;
+  function startPc() {
+    if (!nativeHost) { msg("Open Spotify on your phone or this PC, then press play", true); return; }
+    if (pcWait) return;
+    msg("Starting Spotify on this PC\u2026");
+    wvm.postMessage("launch");
+    var tries = 0;
+    pcWait = setInterval(async function () {
+      tries++;
+      var r = {};
+      try { r = await api("/api/devices?pc=" + encodeURIComponent(pcName)); } catch (e) {}
+      var list = r.ok && r.data ? (r.data.devices || []) : [];
+      if (list.length) {
+        clearInterval(pcWait); pcWait = null;
+        var id = r.data.pc || (list.length === 1 ? list[0].id : "");
+        // Known PC -> play there, muted. Uncertain -> let the server choose (or ask).
+        player("play", id ? { device: id, mute: true } : {});
+        return;
+      }
+      if (tries >= 17) {
+        clearInterval(pcWait); pcWait = null;
+        msg("Spotify didn't start here \u2014 press play on your headphones once instead", true);
+      }
+    }, 1500);
+  }
+  $("#prev").onclick = function () { player("previous"); };
+  $("#next").onclick = function () { player("next"); };
+  $("#loop").onclick = function () {
+    var cur = (now && now.repeat) || loopState;
+    var next = cur === "off" ? "context" : cur === "context" ? "track" : "off";
+    loopState = next;
+    if (now) now.repeat = next;
+    renderLoop();
+    player("repeat", { mode: next });
+  };
+  $("#play").onclick = function () {
+    if (!now || !now.track) { msg("Resuming\u2026"); player("play"); return; }
+    if (now.stale) { now.stale = false; now.isPlaying = true; render(); player("play"); return; }
+    var t = now.track;
+    if (t) { t.progress = Math.min(t.duration, t.progress + (now.isPlaying ? Date.now() - at : 0)); at = Date.now(); }
+    var playing = !!now.isPlaying;
+    now.isPlaying = !playing;
+    render();
+    player(playing ? "pause" : "play");
+  };
+
+  /* playlists, add, undo, like */
+  async function loadPl() {
+    var r = await api("/api/playlists");
+    var s = $("#pl");
+    s.innerHTML = "";
+    if (!r.ok) { if (r.status !== 401) msg(r.data.error || "Couldn't load playlists", true); return; }
+    (r.data.playlists || []).forEach(function (p) {
+      var o = document.createElement("option");
+      o.value = p.id; o.textContent = p.name;
+      s.appendChild(o);
+    });
+    var saved = ls.get("mini_pl");
+    if (saved && Array.prototype.some.call(s.options, function (o) { return o.value === saved; })) s.value = saved;
+    syncPlTitle();
+  }
+  function syncPlTitle() {
+    var s = $("#pl");
+    if (s) s.title = s.options[s.selectedIndex] ? s.options[s.selectedIndex].textContent : "";
+  }
+  $("#pl").onchange = function () { ls.set("mini_pl", this.value); syncPlTitle(); };
+
+  async function act(path, body, after) {
+    var b = [$("#add"), $("#undo"), $("#like")];
+    b.forEach(function (x) { x.disabled = true; });
+    try {
+      var r = await api(path, body);
+      msg(r.data.message || r.data.error || "Done", !r.data.ok);
+      if (after) after(!!r.data.ok, r.data);
+    } catch (e) { msg("Network error", true); }
+    b.forEach(function (x) { x.disabled = false; });
+  }
+  function runAdd() {
+    var id = $("#pl").value;
+    if (!id) return msg("Pick a playlist first", true);
+    act("/api/add", { playlist: id });
+  }
+  function runUndo() {
+    act("/api/undo", {});
+  }
+  $("#add").onclick = runAdd;
+  $("#undo").onclick = runUndo;
+  $("#like").onclick = function () {
+    var uri = now && now.track ? now.track.uri : "";
+    act("/api/like", { uri: uri }, function (ok, d) {
+      if (!ok) return;
+      likedUri = uri;
+      likedVal = !!d.liked;
+      applyLike(likedVal);
+    });
+  };
+
+  /* pop-out: small always-on-top window (Document Picture-in-Picture) */
+  if (window.documentPictureInPicture) $("#popBtn").hidden = false;
+  $("#popBtn").onclick = async function () {
+    if (pip) { pip.close(); return; }
+    var w;
+    try { w = await window.documentPictureInPicture.requestWindow({ width: 300, height: 56 }); }
+    catch (e) { msg("Pop-out not allowed here", true); return; }
+    Array.prototype.forEach.call(document.querySelectorAll("style"), function (s) { w.document.head.appendChild(s.cloneNode(true)); });
+    var app = document.querySelector("#app");
+    w.document.body.appendChild(app);
+    document.body.classList.add("popped");
+    pip = w;
+    pipT = [w.setInterval(tick, 500), w.setInterval(function () { load().catch(function () {}); }, 5000)];
+    w.addEventListener("pagehide", function () {
+      pipT.forEach(function (t) { try { w.clearInterval(t); } catch (e) {} });
+      document.body.appendChild(app);
+      document.body.classList.remove("popped");
+      pip = null;
+    });
+  };
+
+  /* ---------- native host bridge: now-playing -> host, media commands <- host ---------- */
+  // The desktop host (PlaylistMini) owns the OS media controls. We feed it the current
+  // track so it can show the now-playing overlay, and it sends "media:*" back here when
+  // the user presses a media key.
+  function sendNow() {
+    if (!(window.chrome && window.chrome.webview)) return;
+    var t = now && now.track;
+    try {
+      window.chrome.webview.postMessage("now:" + JSON.stringify({
+        title: t ? t.name : "",
+        artist: t ? t.artist : "",
+        album: t ? t.album || "" : "",
+        img: (t && typeof t.img === "string" && t.img.indexOf("https://") === 0) ? t.img.replace(/['"()\\\s]/g, "") : "",
+        playing: !!(now && now.isPlaying),
+        muted: !!(now && now.muted)
+      }));
+    } catch (e) {}
+  }
+  function handleMedia(cmd) {
+    if (cmd === "play") player("play");
+    else if (cmd === "pause") player("pause");
+    else if (cmd === "next") player("next");
+    else if (cmd === "previous") player("previous");
+    else if (cmd.indexOf("seek:") === 0) {
+      var ms = parseInt(cmd.slice(5), 10);
+      if (!isNaN(ms)) player("seek", { ms: ms });
+    }
+  }
+
+  /* native frameless app (WebView2 host) */
+  if (window.chrome && window.chrome.webview) {
+    var wvm = window.chrome.webview;
+    document.documentElement.classList.add("native");
+    $("#popBtn").hidden = true;
+    document.addEventListener("mousedown", function (e) {
+      if (e.button === 0 && !e.target.closest("button,select,input,option,a")) wvm.postMessage("drag");
+    });
+    $("#xBtn").onclick = function () { wvm.postMessage("close"); };
+    var pinB = $("#pinBtn");
+    window.__setPin = function (on) {
+      pinB.classList.toggle("on", !!on);
+      pinB.title = on ? "Pinned on top (click to unpin)" : "Not pinned (click to keep on top)";
+    };
+    pinB.onclick = function () { wvm.postMessage("pin"); };
+    wvm.addEventListener("message", function (e) {
+      var m = e && e.data;
+      if (typeof m === "string" && m.indexOf("pc:") === 0) pcName = m.slice(3);
+      else if (typeof m === "string" && m.indexOf("media:") === 0) handleMedia(m.slice(6));
+    });
+    try { wvm.postMessage("whoami"); } catch (e) {}
+    var lastH = 0;
+    new ResizeObserver(function () {
+      // +1px keeps the bottom row from ever being clipped by the frameless window.
+      var h = Math.ceil(document.body.getBoundingClientRect().height) + 1;
+      if (h !== lastH) { lastH = h; wvm.postMessage("h:" + h); }
+    }).observe(document.body);
+    // Window size is remembered host-side via pos.txt (SaveState/LoadState).
+  }
+
+  /* boot */
+  load(); loadPl();
+  setupMediaSession();
+  ensureAudioSession();
+  setInterval(tick, 500);
+  var kaAt = 0, pollT = null;
+  // Poll every 5s while something is playing; slow to 30s when idle/paused so
+  // a quiet widget doesn't keep hammering the API (the phone stays registered).
+  function reschedule(ms) {
+    if (pollT) clearInterval(pollT);
+    pollT = setInterval(pollOnce, ms);
+  }
+  async function pollOnce() {
+    if (document.hidden && !pip) return;
+    await load().catch(function () {});
+    var t = now && now.track;
+    if (!t || !now.device) { reschedule(30000); return; }
+    // Keep the phone registered in Spotify Connect while it is only paused. A real pause
+    // command is delivered to the device, which is what can keep its session alive; iOS
+    // still suspends a locked app eventually, so this only buys time.
+    if (!now.isPlaying && Date.now() - kaAt >= 45000) {
+      kaAt = Date.now();
+      api("/api/player", { action: "keepalive", pc: pcName }).then(function (r) {
+        if (r && r.data && r.data.gone) kaAt = Date.now() + 600000; // stop poking a gone phone
+      }).catch(function () {});
+    }
+    reschedule(now.isPlaying ? 5000 : 30000);
+  }
+  reschedule(5000);
+})();
+</script>
+</body>
+</html>
+

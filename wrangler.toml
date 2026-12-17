@@ -1,0 +1,27 @@
+name = "spotify-add"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+# NOTE: before deploying, replace the two placeholders below with your real values.
+#   - KV namespace id: Cloudflare dashboard -> Workers KV -> your namespace
+#   - ADMIN_UID: the Spotify user id of the account that manages the app
+#   (CLIENT_ID / CLIENT_SECRET / SESSION_SECRET are Cloudflare *secret* bindings,
+#    set with: wrangler secret put CLIENT_ID   (etc.) -- never commit them.)
+
+[[kv_namespaces]]
+binding = "KV"
+id = "YOUR_KV_NAMESPACE_ID"
+
+[vars]
+MAX_USERS = "10"
+ADMIN_UID = "YOUR_ADMIN_SPOTIFY_UID"
+
+[[routes]]
+pattern = "spotify.plawan.com.np"
+custom_domain = true
+
+[triggers]
+crons = ["*/30 * * * *"]
+
+[placement]
+hostname = "api.spotify.com"

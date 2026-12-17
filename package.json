@@ -1,0 +1,14 @@
+{
+  "name": "spotify-widget",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Playlist Desk / Playlist Mini worker",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev"
+  },
+  "devDependencies": {
+    "wrangler": "4.169.1"
+  }
+}
